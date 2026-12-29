@@ -11,6 +11,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $industry    = trim($_POST['industry'] ?? '');
     $website     = trim($_POST['website'] ?? '');
     $description = trim($_POST['description'] ?? '');
+
+    // Validate URL before storing
+    if (!isValidUrl($website)) {
+        setFlash('danger', 'Invalid website URL. Only http:// and https:// are allowed.');
+        redirect('/company/profile.php');
+        exit;
+    }
     $location    = trim($_POST['location'] ?? '');
     $phone       = trim($_POST['phone'] ?? '');
     $founded     = (int)($_POST['founded_year'] ?? 0) ?: null;
@@ -78,9 +85,14 @@ include __DIR__ . '/../views/partials/head.php';
         </div>
         <?php endif; ?>
         <?php if ($company['website']): ?>
+        <?php $websiteSafe = isValidUrl($company['website']); ?>
         <div class="d-flex align-items-center gap-2 mb-2 text-muted">
           <i class="bi bi-globe text-primary"></i>
-          <a href="<?= e($company['website']) ?>" target="_blank" class="text-truncate"><?= e(str_replace('https://','',$company['website'])) ?></a>
+          <?php if ($websiteSafe): ?>
+            <a href="<?= e($company['website']) ?>" target="_blank" class="text-truncate"><?= e(str_replace(['https://','http://'],'',$company['website'])) ?></a>
+          <?php else: ?>
+            <span class="d-flex align-items-center gap-2 text-muted"><?= e(str_replace(['https://','http://'],'',$company['website'])) ?></span>
+          <?php endif; ?>
         </div>
         <?php endif; ?>
         <?php if ($company['company_size']): ?>

@@ -28,21 +28,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $allowed = ['pending','reviewed','shortlisted','rejected','hired'];
 
     if (in_array($status, $allowed)) {
-        Database::query("UPDATE applications SET status=?, notes=? WHERE id=?", [$status, $notes, $appId]);
-
-        // Notify candidate
-        $msgMap = [
-            'reviewed'    => 'Your application for ' . $app['job_title'] . ' has been reviewed.',
-            'shortlisted' => 'Great news! You have been shortlisted for ' . $app['job_title'] . '.',
-            'rejected'    => 'Your application for ' . $app['job_title'] . ' was not selected this time.',
-            'hired'       => 'Congratulations! You have been selected for ' . $app['job_title'] . '!',
-        ];
-        if (isset($msgMap[$status])) {
-            $cUser = Database::fetch("SELECT u.id FROM users u JOIN candidates c ON c.user_id=u.id WHERE c.id=?", [$app['cand_id']]);
-            if ($cUser) createNotification($cUser['id'], 'application_status', ucfirst($status).': '.$app['job_title'], $msgMap[$status], '/candidate/applications.php');
+        // Validate status transition
+        $currentStatus = $app['status'];
+        $transitionAllowed = false;
+        if ($status === $currentStatus) {
+            // Same status update is allowed
+            $transitionAllowed = true;
+        } elseif ($currentStatus === 'pending' && in_array($status, ['reviewed', 'rejected'])) {
+            $transitionAllowed = true;
+        } elseif ($currentStatus === 'reviewed' && in_array($status, ['shortlisted', 'rejected'])) {
+            $transitionAllowed = true;
+        } elseif ($currentStatus === 'shortlisted' && in_array($status, ['hired', 'rejected'])) {
+            $transitionAllowed = true;
         }
-        setFlash('success', 'Application updated.');
-        redirect('/company/application_detail.php?id=' . $appId);
+        if ($transitionAllowed) {
+            Database::query("UPDATE applications SET status=?, notes=? WHERE id=?", [$status, $notes, $appId]);
+
+            // Notify candidate only when status actually changes
+            $statusChanged = ($status !== $currentStatus);
+            if ($statusChanged) {
+                $msgMap = [
+                    'reviewed'    => 'Your application for ' . $app['job_title'] . ' has been reviewed.',
+                    'shortlisted' => 'Great news! You have been shortlisted for ' . $app['job_title'] . '.',
+                    'rejected'    => 'Your application for ' . $app['job_title'] . ' was not selected this time.',
+                    'hired'       => 'Congratulations! You have been selected for ' . $app['job_title'] . '!',
+                ];
+                if (isset($msgMap[$status])) {
+                    $cUser = Database::fetch("SELECT u.id FROM users u JOIN candidates c ON c.user_id=u.id WHERE c.id=?", [$app['cand_id']]);
+                    if ($cUser) createNotification($cUser['id'], 'application_status', ucfirst($status).': '.$app['job_title'], $msgMap[$status], '/candidate/applications.php');
+                }
+            }
+            setFlash('success', 'Application updated.');
+            redirect('/company/application_detail.php?id=' . $appId);
+        } else {
+            setFlash('danger', 'Invalid status transition from ' . ucfirst($currentStatus) . ' to ' . ucfirst($status) . '.');
+        }
     }
 }
 
@@ -96,17 +116,31 @@ include __DIR__ . '/../views/partials/head.php';
             </div>
             <div class="d-flex gap-2 mt-2">
               <?php if ($app['linkedin']): ?>
-                <a href="<?= e($app['linkedin']) ?>" target="_blank" class="btn btn-sm btn-outline-primary">
-                  <i class="bi bi-linkedin me-1"></i> LinkedIn
-                </a>
+                <?php $linkedinSafe = isValidUrl($app['linkedin']); ?>
+                <?php if ($linkedinSafe): ?>
+                  <a href="<?= e($app['linkedin']) ?>" target="_blank" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-linkedin me-1"></i> LinkedIn
+                  </a>
+                <?php else: ?>
+                  <span class="d-flex align-items-center gap-2 btn btn-sm btn-outline-primary">
+                    <i class="bi bi-linkedin me-1"></i> LinkedIn
+                  </span>
+                <?php endif; ?>
               <?php endif; ?>
               <?php if ($app['portfolio']): ?>
-                <a href="<?= e($app['portfolio']) ?>" target="_blank" class="btn btn-sm btn-outline-secondary">
-                  <i class="bi bi-globe me-1"></i> Portfolio
-                </a>
+                <?php $portfolioSafe = isValidUrl($app['portfolio']); ?>
+                <?php if ($portfolioSafe): ?>
+                  <a href="<?= e($app['portfolio']) ?>" target="_blank" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-globe me-1"></i> Portfolio
+                  </a>
+                <?php else: ?>
+                  <span class="d-flex align-items-center gap-2 btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-globe me-1"></i> Portfolio
+                  </span>
+                <?php endif; ?>
               <?php endif; ?>
               <?php $resume = $app['resume'] ?? $app['profile_resume']; if ($resume): ?>
-                <a href="<?= UPLOAD_URL . e($resume) ?>" target="_blank" class="btn btn-sm btn-outline-success">
+                <a href="<?= BASE_URL ?>/download.php?type=application&id=<?= $app['id'] ?>" target="_blank" class="btn btn-sm btn-outline-success">
                   <i class="bi bi-download me-1"></i> Download Resume
                 </a>
               <?php endif; ?>

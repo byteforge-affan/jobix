@@ -1,0 +1,49 @@
+# User uploads and private files (keep the upload protection rules)
+public/uploads/*
+!public/uploads/.htaccess
+resumes/
+
+# Local and environment-specific configuration
+config/config.local.php
+.env
+.env.*
+!.env.example
+
+# Logs, temporary files and backups
+*.log
+php_error_log
+*.tmp
+*.temp
+*.bak
+*.old
+*.orig
+*.swp
+*.swo
+*~
+
+# Database dumps and backups (database.sql stays tracked)
+*.dump
+*.sql.gz
+*.sql.bak
+backup*.sql
+*_backup.sql
+*-backup.sql
+backups/
+
+# IDE and tool folders
+.vscode/
+.idea/
+.claude/
+*.sublime-project
+*.sublime-workspace
+nbproject/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Archives
+*.zip
+*.rar
+*.7z

@@ -27,7 +27,10 @@ $notifCount = count($notifications);
         <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
           <span class="fw-700 fs-6">Notifications</span>
           <?php if ($notifCount > 0): ?>
-            <a href="<?= BASE_URL ?>/api/mark_all_notifications.php" class="small text-primary fw-600">Mark all read</a>
+            <form method="POST" style="display:inline" action="<?= BASE_URL ?>/api/mark_all_notifications.php">
+              <?= csrf_field() ?>
+              <button type="submit" class="small text-primary fw-600">Mark all read</button>
+            </form>
           <?php endif; ?>
         </div>
         <?php if (empty($notifications)): ?>
@@ -68,9 +71,14 @@ $notifCount = count($notifications);
           <i class="bi bi-person me-2 text-muted"></i> My Profile
         </a></li>
         <li><hr class="dropdown-divider my-1"></li>
-        <li><a class="dropdown-item py-2 text-danger" href="<?= BASE_URL ?>/auth/logout.php">
-          <i class="bi bi-box-arrow-left me-2"></i> Sign Out
-        </a></li>
+        <li>
+          <form method="POST" action="<?= BASE_URL ?>/auth/logout.php" class="dropdown-item py-2 text-danger">
+            <?= csrf_field() ?>
+            <button type="submit" class="btn btn-link p-0 text-danger text-decoration-none">
+              <i class="bi bi-box-arrow-left me-2"></i> Sign Out
+            </button>
+          </form>
+        </li>
       </ul>
     </div>
   </div>

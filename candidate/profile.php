@@ -19,6 +19,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $linkedin   = trim($_POST['linkedin'] ?? '');
     $portfolio  = trim($_POST['portfolio'] ?? '');
 
+    // Validate URLs before storing
+    $isLinkedinValid = isValidUrl($linkedin);
+    $isPortfolioValid = isValidUrl($portfolio);
+
+    if (!$isLinkedinValid || !$isPortfolioValid) {
+        if (!$isLinkedinValid) setFlash('danger', 'Invalid LinkedIn URL. Only http:// and https:// are allowed.');
+        if (!$isPortfolioValid) setFlash('danger', 'Invalid portfolio URL. Only http:// and https:// are allowed.');
+        redirect('/candidate/profile.php');
+        exit;
+    }
+
     // Avatar upload
     $avatar = $user['avatar'];
     if (!empty($_FILES['avatar']['name'])) {
@@ -29,10 +40,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Resume upload
     $resume = $candidate['resume'];
+    $resumeUploaded = false;
     if (!empty($_FILES['resume']['name'])) {
-        $uploaded = uploadFile($_FILES['resume'], 'resumes', ['pdf','doc','docx'], 5242880);
-        if ($uploaded) $resume = $uploaded;
-        else setFlash('danger', 'Resume upload failed. Use PDF/DOC under 5MB.');
+        $uploaded = uploadResume($_FILES['resume'], 5242880);
+        if ($uploaded) {
+            $resume = $uploaded;
+            $resumeUploaded = true;
+        } else {
+            setFlash('danger', 'Resume upload failed. Use PDF/DOC under 5MB.');
+        }
     }
 
     Database::query(
@@ -43,7 +59,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     Database::query("UPDATE users SET name=?, email=?, avatar=? WHERE id=?", [$name, $email, $avatar, $user['id']]);
     $_SESSION['user_name'] = $name;
 
-    setFlash('success', 'Profile updated successfully!');
+    if ($resumeUploaded || empty($_FILES['resume']['name'])) {
+        setFlash('success', 'Profile updated successfully!');
+    }
     redirect('/candidate/profile.php');
 }
 
@@ -121,7 +139,7 @@ include __DIR__ . '/../views/partials/head.php';
             <div class="small fw-600">Resume on file</div>
             <div class="text-muted" style="font-size:11.5px">Shared with job applications</div>
           </div>
-          <a href="<?= UPLOAD_URL . e($candidate['resume']) ?>" target="_blank" class="btn btn-sm btn-outline-secondary">
+          <a href="<?= BASE_URL ?>/download.php?type=profile&id=<?= $candidate['id'] ?>" target="_blank" class="btn btn-sm btn-outline-secondary">
             <i class="bi bi-download"></i>
           </a>
         </div>
@@ -134,14 +152,28 @@ include __DIR__ . '/../views/partials/head.php';
       <div class="card-body" style="font-size:13.5px">
         <div class="fw-700 mb-2">Links</div>
         <?php if ($candidate['linkedin']): ?>
-          <a href="<?= e($candidate['linkedin']) ?>" target="_blank" class="d-flex align-items-center gap-2 mb-2 text-muted">
-            <i class="bi bi-linkedin text-primary"></i> LinkedIn Profile
-          </a>
+          <?php $linkedinSafe = isValidUrl($candidate['linkedin']); ?>
+          <?php if ($linkedinSafe): ?>
+            <a href="<?= e($candidate['linkedin']) ?>" target="_blank" class="d-flex align-items-center gap-2 mb-2 text-muted">
+              <i class="bi bi-linkedin text-primary"></i> LinkedIn Profile
+            </a>
+          <?php else: ?>
+            <span class="d-flex align-items-center gap-2 mb-2 text-muted">
+              <i class="bi bi-linkedin text-primary"></i> LinkedIn Profile
+            </span>
+          <?php endif; ?>
         <?php endif; ?>
         <?php if ($candidate['portfolio']): ?>
-          <a href="<?= e($candidate['portfolio']) ?>" target="_blank" class="d-flex align-items-center gap-2 text-muted">
-            <i class="bi bi-globe text-success"></i> Portfolio Website
-          </a>
+          <?php $portfolioSafe = isValidUrl($candidate['portfolio']); ?>
+          <?php if ($portfolioSafe): ?>
+            <a href="<?= e($candidate['portfolio']) ?>" target="_blank" class="d-flex align-items-center gap-2 text-muted">
+              <i class="bi bi-globe text-success"></i> Portfolio Website
+            </a>
+          <?php else: ?>
+            <span class="d-flex align-items-center gap-2 text-muted">
+              <i class="bi bi-globe text-success"></i> Portfolio Website
+            </span>
+          <?php endif; ?>
         <?php endif; ?>
         <?php if (!$candidate['linkedin'] && !$candidate['portfolio']): ?>
           <p class="text-muted small mb-0">Add your LinkedIn and portfolio in the form.</p>

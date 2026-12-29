@@ -36,7 +36,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Mark notification read ────────────────────────────────────
   document.querySelectorAll('.notif-item[data-id]').forEach(el => {
     el.addEventListener('click', () => {
-      fetch(BASE_URL + '/api/mark_notification.php?id=' + el.dataset.id);
+      fetch(BASE_URL + '/api/mark_notification.php', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ id: el.dataset.id, csrf: CSRF_TOKEN })
+      });
       el.classList.remove('unread');
       const dot = document.querySelector('.notif-dot');
       const badge = document.querySelector('.notif-count');
@@ -60,12 +66,25 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.save-job-btn').forEach(btn => {
     btn.addEventListener('click', async function () {
       const jobId = this.dataset.jobId;
-      const res = await fetch(`${BASE_URL}/api/save_job.php`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ job_id: jobId, csrf: CSRF_TOKEN })
-      });
-      const data = await res.json();
+      let data;
+      try {
+        const res = await fetch(`${BASE_URL}/api/save_job.php`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ job_id: jobId, csrf: CSRF_TOKEN })
+        });
+        data = await res.json();
+        if (!res.ok || data.error || typeof data.saved !== 'boolean') {
+          showSaveError(data.error === 'Unauthorized'
+            ? 'Please sign in again to save jobs.'
+            : data.error || 'Could not update saved jobs. Please try again.');
+          return;
+        }
+      } catch (err) {
+        // Network failure or non-JSON response (e.g. CSRF mismatch, server error page)
+        showSaveError('Could not update saved jobs. Please refresh the page and try again.');
+        return;
+      }
       if (data.saved) {
         this.innerHTML = '<i class="bi bi-bookmark-fill"></i>';
         this.classList.add('text-primary');
@@ -105,6 +124,25 @@ document.addEventListener('DOMContentLoaded', () => {
   tooltipEls.forEach(el => new bootstrap.Tooltip(el));
 
 });
+
+// Dismissible error message for failed save requests
+function showSaveError(message) {
+  document.getElementById('saveJobError')?.remove();
+  const box = document.createElement('div');
+  box.id = 'saveJobError';
+  box.className = 'alert alert-danger alert-dismissible show position-fixed bottom-0 end-0 m-3 shadow';
+  box.style.zIndex = '1080';
+  box.setAttribute('role', 'alert');
+  box.textContent = message;
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'btn-close';
+  close.setAttribute('aria-label', 'Close');
+  close.addEventListener('click', () => box.remove());
+  box.appendChild(close);
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 5000);
+}
 
 // Debounce helper
 function debounce(fn, delay) {

@@ -141,7 +141,7 @@ include __DIR__ . '/../views/partials/head.php';
               <div class="text-muted small"><?= formatSalary($app['salary_min'], $app['salary_max']) ?></div>
             <?php endif; ?>
             <?php if ($app['resume']): ?>
-              <a href="<?= UPLOAD_URL . e($app['resume']) ?>" target="_blank" class="btn btn-sm btn-outline-secondary mt-2">
+              <a href="<?= BASE_URL ?>/download.php?type=application&id=<?= $app['id'] ?>" target="_blank" class="btn btn-sm btn-outline-secondary mt-2">
                 <i class="bi bi-file-earmark-text me-1"></i> View Resume
               </a>
             <?php endif; ?>

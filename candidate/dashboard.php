@@ -49,7 +49,7 @@ $appHistory = Database::fetchAll(
 
 include __DIR__ . '/../views/partials/head.php';
 ?>
-<div class="app-shell">
+<div class="app-shell candidate-dashboard">
 <?php include __DIR__ . '/../views/partials/sidebar.php'; ?>
 <div class="main-content">
 <?php include __DIR__ . '/../views/partials/navbar.php'; ?>
@@ -125,9 +125,9 @@ include __DIR__ . '/../views/partials/head.php';
           <?php foreach ($recentApps as $app): ?>
           <div class="list-group-item px-4 py-3 d-flex align-items-center gap-3">
             <img src="<?= logoUrl($app['company_logo'], $app['company_name']) ?>"
-                 alt="" style="width:40px;height:40px;border-radius:10px;object-fit:cover;flex-shrink:0">
+                 alt="" class="dashboard-app-logo">
             <div class="flex-1 min-w-0">
-              <div class="fw-600" style="font-size:13.5px"><?= e($app['job_title']) ?></div>
+              <div class="fw-600 dashboard-app-title"><?= e($app['job_title']) ?></div>
               <div class="text-muted small"><?= e($app['company_name']) ?> · <?= timeAgo($app['applied_at']) ?></div>
             </div>
             <?= badgeStatus($app['status']) ?>
@@ -209,7 +209,7 @@ include __DIR__ . '/../views/partials/head.php';
 <?php
 $chartLabels = array_column($appHistory, 'status');
 $chartData   = array_column($appHistory, 'cnt');
-$colorMap = ['pending'=>'#f59e0b','reviewed'=>'#3b82f6','shortlisted'=>'#4f46e5','rejected'=>'#ef4444','hired'=>'#10b981'];
+$colorMap = ['pending'=>'#f59e0b','reviewed'=>'#13B8A6','shortlisted'=>'#087F78','rejected'=>'#ef4444','hired'=>'#10b981'];
 $colors = array_map(fn($s) => $colorMap[$s] ?? '#94a3b8', $chartLabels);
 
 $extraScripts = '<script>

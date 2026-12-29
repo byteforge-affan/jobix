@@ -2,7 +2,11 @@ Options -Indexes
 
 # PHP error display (set to Off for production)
 php_flag display_errors Off
-php_value error_reporting 0
+php_flag log_errors On
+php_value error_reporting 32767
+
+# Custom 404 page (keep the path in step with RewriteBase below)
+ErrorDocument 404 /jobix/404.php
 
 # Protect sensitive files
 <FilesMatch "\.(sql|log|env|gitignore)$">
@@ -15,7 +19,7 @@ php_value error_reporting 0
     RewriteEngine On
 
     # Redirect bare domain to index
-    RewriteBase /hirehub/
+    RewriteBase /jobix/
 
     # Block direct access to config/core
     RewriteRule ^config/ - [F,L]

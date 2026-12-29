@@ -9,159 +9,278 @@
 
 ## Overview
 
-**Jobix** covers the recruitment workflow from job publishing to candidate applications and administration. It provides separate experiences for administrators, companies and candidates, backed by a relational database and server-side PHP logic.
+**Jobix** is a full-stack recruitment platform covering the hiring workflow, from job publishing to candidate applications and administration.
 
-This project demonstrates **role-based workflows, authentication, CRUD operations, application tracking, notifications, analytics and selected web-security mechanisms**. These mechanisms have not been comprehensively security-tested.
+It provides separate experiences for administrators, companies, and candidates, supported by PHP server-side logic and a relational MySQL database.
+
+The project demonstrates role-based access control, authentication, CRUD operations, application tracking, notifications, dashboard analytics, and web-security mechanisms.
 
 ## Role-Based Experience
 
 | Role | Core workflow |
-| --- | --- |
-| **Admin** | Monitor analytics and manage users, companies, jobs, categories and applications |
-| **Company** | Publish and manage jobs, review applications and maintain a company profile |
-| **Candidate** | Discover jobs, apply with a resume and cover letter, save jobs and track application status |
+|---|---|
+| **Admin** | Monitor analytics and manage users, companies, jobs, categories, and applications |
+| **Company** | Publish and manage jobs, review applications, and maintain a company profile |
+| **Candidate** | Discover jobs, apply with a resume and cover letter, save jobs, and track application status |
 
 ---
 
-## ✨ Features
+## Features
 
 | Module | Features |
 |---|---|
-| **Auth** | Register, Login, Logout, CSRF protection, Session management |
-| **Admin** | Dashboard analytics, Manage users/companies/jobs/categories/applications |
-| **Company** | Post/edit/delete jobs, Review & update applications, Company profile with logo |
-| **Candidate** | Browse & search jobs, Apply with resume + cover letter, Save jobs, Track application status |
-| **Notifications** | Real-time bell notifications for all role events |
-| **Charts** | Chart.js analytics for Admin and Company dashboards |
+| **Authentication** | Registration, login, logout, session management, CSRF protection |
+| **Admin** | Dashboard analytics, user/company/job/category/application management |
+| **Company** | Create, edit, and delete jobs; review applications; update application statuses; manage company profile |
+| **Candidate** | Browse and search jobs, apply with resumes and cover letters, save jobs, manage profile, track applications |
+| **Notifications** | In-app notifications and notification management |
+| **Dashboards** | Role-specific statistics, activity summaries, and Chart.js visualizations |
+| **Job Management** | Search, filters, salary validation, job status management |
+| **Resume Handling** | Validated uploads and authenticated, authorized resume downloads |
 
 ---
 
-**Naming note:** Jobix is the public project name. The current source retains the legacy `hirehub` folder, MySQL database, and local URL identifiers, as well as `HireHub` in some interface/configuration strings. Follow the paths below for the current version; this README does not imply that the application configuration has been renamed.
+## Project Structure
 
-## 📁 Project Structure
-
-```
-hirehub/
-├── admin/              Admin dashboard & management pages
-├── api/                AJAX endpoints (save job, notifications)
-├── auth/               Login, Register, Logout
-├── candidate/          Candidate module (jobs, apply, profile, saved)
-├── company/            Company module (jobs, applications, profile)
-├── config/             DB config & connection class
-├── core/               Helper functions (auth, flash, upload, etc.)
+```text
+jobix/
+├── admin/                  Admin dashboard and management pages
+├── api/                    AJAX endpoints
+├── auth/                   Login, registration, and logout
+├── candidate/              Candidate workflows
+├── company/                Company workflows
+├── config/                 Application and database configuration
+├── core/                   Authentication, helpers, and shared logic
 ├── public/
-│   ├── css/app.css     Main stylesheet
-│   ├── js/app.js       Main JavaScript
-│   └── uploads/        User uploaded files (logos, resumes, avatars)
-├── views/partials/     Shared HTML partials (head, navbar, sidebar, footer)
-├── index.php           Public landing page
-├── database.sql        Full schema + dummy data
-└── .htaccess           Apache security rules
+│   ├── css/app.css         Main stylesheet
+│   ├── js/app.js           Main JavaScript
+│   └── uploads/            Public uploads, such as logos and avatars
+├── views/partials/          Shared layout components
+├── index.php               Public landing page
+├── 404.php                 Custom not-found page
+├── download.php            Protected resume downloads
+├── database.sql            Database schema and sample data
+├── migrations/
+│   └── 001_login_attempts.sql   Login rate-limit table migration
+├── .htaccess               Apache configuration and security rules
+├── .gitignore              Git exclusions
+└── README.md
 ```
 
----
-
-## 🔒 Security Features
-
-- **Database queries** — PDO-based query helpers support parameterized statements; use across every SQL operation has not been audited.
-- **CSRF tokens** — token generation and verification helpers exist; login and registration forms use them. Coverage of every POST route is unverified.
-- **Output escaping** — an `htmlspecialchars()` helper exists; comprehensive use across all output is unverified.
-- **File uploads** — a helper checks allowed filename extensions and size limits and generates randomized filenames; comprehensive file-content validation is not established.
-- **Upload directory protection** — `.htaccess` rules aim to prevent PHP execution in `/public/uploads/`; server enforcement has not been tested.
-- **Password hashing** — registration uses `password_hash(..., PASSWORD_DEFAULT)` and login uses `password_verify()`; no claim is made about every authentication path.
-- **Directory listing** — Apache `.htaccess` includes `Options -Indexes`; runtime enforcement has not been tested.
-
-These are **source-observed mechanisms, not a security certification**. No comprehensive security audit or penetration test has been performed.
+**Important storage note:** Private candidate resumes are stored outside the public web directory at `C:/xampp/data/jobix/resumes/`. The path is configured using `RESUME_STORAGE_PATH` in `config/config.php`.
 
 ---
 
-## 🛠 Tech Stack
+## Security & Reliability
 
-- **Backend:** PHP 8, PDO/MySQL
-- **Frontend:** Bootstrap 5.3, Bootstrap Icons, Chart.js 4
-- **Database:** MySQL / MariaDB
-- **Server:** Apache (XAMPP)
-- **Fonts:** Inter + Sora (Google Fonts)
+The application includes several security and reliability mechanisms:
+
+- **Password security:** Passwords are hashed using PHP's `password_hash()` and verified using `password_verify()`.
+- **Session management:** Session-based authentication and account-deactivation checks.
+- **CSRF protection:** Token generation and verification for protected requests.
+- **SQL injection protection:** PDO prepared statements and parameterized database operations.
+- **Access control:** Role-based authorization and ownership checks for protected resources.
+- **Resume protection:** File validation, private storage, and authenticated downloads with authorization checks.
+- **URL validation:** Restricts supported profile URLs to HTTP and HTTPS.
+- **Safe error handling:** Generic user-facing errors with technical details logged privately.
+- **Apache protection:** Custom 404 handling, directory listing restrictions, and upload-directory protection.
+- **Database reliability:** Transactions for critical application and saved-job operations, plus application status transition validation.
+
+These mechanisms have undergone implementation reviews and selected functional tests. They should not be interpreted as a comprehensive security certification or penetration test.
 
 ---
 
-## 📊 Database Tables
+## Technology Stack
+
+| Area | Technology |
+|---|---|
+| Backend | PHP 8 |
+| Database | MySQL / MariaDB |
+| Database access | PDO |
+| Frontend | HTML5, CSS3, Bootstrap 5.3, JavaScript |
+| Icons | Bootstrap Icons |
+| Charts | Chart.js 4 |
+| Fonts | Inter and Manrope |
+| Local server | Apache via XAMPP |
+
+---
+
+## Database Tables
 
 | Table | Purpose |
 |---|---|
-| `users` | All users (admin, company, candidate) |
+| `users` | Accounts and roles |
 | `companies` | Company profiles |
 | `candidates` | Candidate profiles |
 | `job_categories` | Job category taxonomy |
 | `jobs` | Job listings |
-| `applications` | Job applications |
-| `saved_jobs` | Candidate bookmarks |
-| `notifications` | In-app notification log |
+| `applications` | Candidate job applications |
+| `saved_jobs` | Saved job records |
+| `notifications` | In-app notification records |
+| `login_attempts` | Login rate-limit counters (no emails or IPs stored) |
 
 ---
 
-## 🎨 Design
+## Design System
 
-Inspired by **LinkedIn Jobs**, **Indeed**, and **Wellfound** with a clean, modern SaaS aesthetic:
-- Deep navy sidebar (`#0f172a`)
-- Indigo primary (`#4f46e5`)
-- Inter + Sora typefaces
-- Subtle card shadows, smooth hover transitions
-- Fully responsive – works on mobile, tablet, desktop
+Jobix uses a modern, responsive interface with a restrained organic-tech visual direction.
+
+**Core palette:**
+
+| Color | Hex | Usage |
+|---|---|---|
+| Cyber Teal | `#13B8A6` | Primary accent |
+| Aqua Foam | `#D5F2E9` | Subtle surfaces |
+| Clay Brown | `#B77C62` | Secondary accent |
+| Soft Butter | `#F4E5A8` | Highlight accent |
+| Forest Graphite | `#203C36` | Headings and navigation |
+| Ink Berry | `#633B53` | Supporting accent |
+| Mist Gray | `#E9EFEC` | Borders and muted surfaces |
+| Cloud Tint | `#F6FAF8` | Page background |
+
+**Typography:** Manrope for headings and Inter for body text.
+
+The interface uses consistent components, subtle shadows, responsive layouts, and clear visual hierarchy across candidate, company, and admin experiences.
 
 ---
 
-## 🚀 Installation (XAMPP)
+## Installation (XAMPP)
 
-### Step 1 – Copy Files
+### Requirements
+
+- Windows
+- XAMPP with Apache, PHP 8+, and MySQL/MariaDB
+- PHP extensions: PDO, PDO MySQL, Fileinfo, and ZipArchive
+- Apache `mod_rewrite` enabled
+- PHP CLI available for local password setup
+
+### Step 1 — Place the Project
+
+Place the project files directly inside:
+
+```text
+C:\xampp\htdocs\jobix\
 ```
-Place the `hirehub` folder in:
-C:\xampp\htdocs\hirehub\
-```
 
-### Step 2 – Import Database
-1. Open **phpMyAdmin** → `http://localhost/phpmyadmin`
-2. Click **New** → create database named `hirehub`
-3. Select `hirehub` → click **Import**
-4. Upload `database.sql` → click **Go**
+The project root should contain `index.php`, `config/`, `admin/`, `candidate/`, and the other application directories.
 
-### Step 3 – Configure (if needed)
-Open `config/config.php` and update:
+### Step 2 — Create and Import the Database
+
+1. Start Apache and MySQL in XAMPP.
+2. Open `http://localhost/phpmyadmin`.
+3. Create a database named `hirehub`.
+4. Select the database.
+5. Open the **Import** tab.
+6. Choose `database.sql` and click **Import** or **Go**.
+
+A fresh installation using `database.sql` already creates the `login_attempts` table used by the login rate limiter. If you are upgrading an existing database that was imported before this table existed, run `migrations/001_login_attempts.sql` once through phpMyAdmin (select the `hirehub` database, open the SQL tab, paste or import the file, then execute).
+
+The database name remains `hirehub`; it does not need to match the public project name.
+
+### Step 3 — Configure the Application
+
+Open `config/config.php` and check the local settings:
+
 ```php
 define('DB_HOST', 'localhost');
 define('DB_NAME', 'hirehub');
 define('DB_USER', 'root');
-define('DB_PASS', '');                          // your MySQL password
-define('BASE_URL', 'http://localhost/hirehub'); // match your XAMPP URL
+define('DB_PASS', '');
+define('DB_CHARSET', 'utf8mb4');
+
+define('BASE_URL', 'http://localhost/jobix');
+
+define('RESUME_STORAGE_PATH', 'C:/xampp/data/jobix/resumes/');
 ```
 
-### Step 4 – Run
-Open browser → `http://localhost/hirehub/`
+Keep the existing `BASE_PATH`, upload settings, and other application constants intact.
 
-**Troubleshooting:** If links or redirects fail, check that the folder name, `BASE_URL` in `config/config.php`, and `RewriteBase /hirehub/` in `.htaccess` agree. If database access fails, confirm the imported `hirehub` database and local MySQL credentials. Do not rename these identifiers in the README alone.
+Make sure the resume storage directory exists and is writable by PHP.
+
+**Login rate-limit secret:** Create `config/config.local.php` (git-ignored) defining `RATE_LIMIT_SECRET`. Generate a fresh 64-character hexadecimal secret:
+
+```powershell
+C:\xampp\php\php.exe -r "echo bin2hex(random_bytes(32));"
+```
+
+Then create `config/config.local.php` with a placeholder value (never commit the real secret):
+
+```php
+<?php
+define('RATE_LIMIT_SECRET', 'PASTE_GENERATED_64_HEX_CHAR_SECRET_HERE');
+```
+
+`config/config.local.php` is git-ignored and must not be committed.
+
+### Step 4 — Open Jobix
+
+Visit:
+
+**http://localhost/jobix/**
 
 ---
 
-## 🔑 Demo Login Credentials
+## Local Account Setup
 
-> **Local development only:** The following seeded example accounts use publicly documented passwords. Never reuse these credentials on a publicly accessible deployment; replace or disable demonstration accounts before deployment.
+No sample passwords are published. Accounts seeded by `database.sql` have disabled password hashes and cannot sign in until you set your own password.
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | admin@hirehub.com | password |
-| Company | hr@technova.com | password |
-| Company | jobs@byteforge.io | password |
-| Candidate | ahmed@email.com | password |
-| Candidate | sarah@email.com | password |
-| Candidate | john@email.com | password |
+**For a new company or candidate:** Use the Register page.
+
+**For an admin or seeded account:**
+
+1. Choose a long, unique password (at least 16 characters).
+2. Open PowerShell and generate a password hash:
+
+```powershell
+$secure = Read-Host "New password" -AsSecureString
+[Net.NetworkCredential]::new('', $secure).Password | & "C:\xampp\php\php.exe" -r "echo password_hash(trim(fgets(STDIN)), PASSWORD_DEFAULT);"
+Remove-Variable secure
+```
+
+3. Copy the generated hash.
+4. Open phpMyAdmin, select the `hirehub` database, and open the SQL tab.
+5. Run the following query, replacing the hash and email with the correct values:
+
+```sql
+UPDATE users
+SET password = 'PASTE_HASH_HERE'
+WHERE email = 'admin@hirehub.com';
+```
+
+6. Sign in using the selected email and your new password.
+
+Change the email address in the query if you are enabling another seeded account. Check `database.sql` for the available sample accounts.
+
+**Optional demo login panel (local use only):**
+
+The demo panel is disabled by default. To enable it locally, create `config/config.local.php` with:
+
+```php
+<?php
+define('SHOW_DEMO_LOGINS', true);
+```
+
+The demo panel fills in sample email addresses only; it does not populate passwords.
+
+Do not commit local configuration files, password hashes, or database exports.
 
 ---
+
+## Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| Page not found | Confirm Apache is running and the project is in `C:\xampp\htdocs\jobix\` |
+| Broken links or redirects | Check `BASE_URL` in `config/config.php` and `RewriteBase /jobix/` in `.htaccess` |
+| Database connection error | Confirm MySQL is running, the `hirehub` database exists, and credentials are correct |
+| Resume upload fails | Check Fileinfo, ZipArchive, upload limits, and resume storage permissions |
+| Resume download denied | Confirm the user is logged in and authorized to access that resume |
 
 ---
 
 ## Project Focus
 
-Jobix was built as a portfolio-ready full-stack project to practice how **interface design, application logic, user roles and relational data** work together in one system.
+Jobix was developed as a portfolio-ready full-stack project to demonstrate how interface design, application logic, user roles, security mechanisms, and relational data work together in a recruitment system.
 
 **Built by Muhammad Affan · ByteForge Studio**
 

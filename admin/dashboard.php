@@ -53,7 +53,7 @@ $appsPerMonth = Database::fetchAll("
 
 include __DIR__ . '/../views/partials/head.php';
 ?>
-<div class="app-shell">
+<div class="app-shell admin-dashboard">
 <?php include __DIR__ . '/../views/partials/sidebar.php'; ?>
 <div class="main-content">
 <?php include __DIR__ . '/../views/partials/navbar.php'; ?>
@@ -149,11 +149,20 @@ include __DIR__ . '/../views/partials/head.php';
             </tr>
           </thead>
           <tbody>
+            <?php if (empty($recentJobs)): ?>
+            <tr><td colspan="5">
+              <div class="empty-state py-4">
+                <div class="empty-state-icon"><i class="bi bi-briefcase"></i></div>
+                <h5>No jobs posted yet</h5>
+                <p>Jobs will appear here once posted.</p>
+              </div>
+            </td></tr>
+            <?php else: ?>
             <?php foreach ($recentJobs as $job): ?>
             <tr>
               <td>
-                <div class="fw-600" style="font-size:13.5px"><?= e($job['title']) ?></div>
-                <div class="text-muted" style="font-size:12px"><?= e($job['category_name']) ?></div>
+                <div class="fw-600 admin-app-title"><?= e($job['title']) ?></div>
+                <div class="text-muted admin-app-sub"><?= e($job['category_name']) ?></div>
               </td>
               <td><?= e($job['company_name']) ?></td>
               <td><?= jobTypeBadge($job['type']) ?></td>
@@ -161,6 +170,7 @@ include __DIR__ . '/../views/partials/head.php';
               <td><?= badgeStatus($job['is_active'] ? 'active' : 'inactive') ?></td>
             </tr>
             <?php endforeach; ?>
+            <?php endif; ?>
           </tbody>
         </table>
       </div>
@@ -179,16 +189,26 @@ include __DIR__ . '/../views/partials/head.php';
             <tr><th>Candidate</th><th>Job</th><th>Status</th></tr>
           </thead>
           <tbody>
+            <?php if (empty($recentApps)): ?>
+            <tr><td colspan="3">
+              <div class="empty-state py-4">
+                <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
+                <h5>No applications yet</h5>
+                <p>Applications will appear here once submitted.</p>
+              </div>
+            </td></tr>
+            <?php else: ?>
             <?php foreach ($recentApps as $app): ?>
             <tr>
               <td>
-                <div class="fw-600" style="font-size:13px"><?= e($app['candidate_name']) ?></div>
-                <div class="text-muted" style="font-size:11.5px"><?= timeAgo($app['applied_at']) ?></div>
+                <div class="fw-600 admin-app-name"><?= e($app['candidate_name']) ?></div>
+                <div class="text-muted admin-app-time"><?= timeAgo($app['applied_at']) ?></div>
               </td>
-              <td style="font-size:13px"><?= e($app['job_title']) ?></td>
+              <td class="admin-app-name"><?= e($app['job_title']) ?></td>
               <td><?= badgeStatus($app['status']) ?></td>
             </tr>
             <?php endforeach; ?>
+            <?php endif; ?>
           </tbody>
         </table>
       </div>
@@ -215,8 +235,8 @@ new Chart(jobsCtx, {
     datasets: [{
       label: "Jobs Posted",
       data: ' . json_encode($chartJobCounts) . ',
-      backgroundColor: "rgba(79,70,229,.2)",
-      borderColor: "rgba(79,70,229,1)",
+      backgroundColor: "rgba(19,184,166,.2)",
+      borderColor: "rgba(19,184,166,1)",
       borderWidth: 2,
       borderRadius: 6,
     }]
@@ -233,11 +253,11 @@ new Chart(appsCtx, {
       label: "Applications",
       data: ' . json_encode($chartAppCounts) . ',
       fill: true,
-      backgroundColor: "rgba(6,182,212,.1)",
-      borderColor: "rgba(6,182,212,1)",
+      backgroundColor: "rgba(8,127,120,.1)",
+      borderColor: "rgba(8,127,120,1)",
       borderWidth: 2,
       tension: 0.4,
-      pointBackgroundColor: "rgba(6,182,212,1)",
+      pointBackgroundColor: "rgba(8,127,120,1)",
     }]
   },
   options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,grid:{color:"rgba(0,0,0,.04)"}},x:{grid:{display:false}}} }

@@ -12,8 +12,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $title      = trim($_POST['title'] ?? '');
     $cat_id     = (int)($_POST['category_id'] ?? 0);
     $type       = $_POST['type'] ?? 'full-time';
-    $salary_min = (float)($_POST['salary_min'] ?? 0);
-    $salary_max = (float)($_POST['salary_max'] ?? 0);
+    // Parse salary fields using strlen(trim()) pattern to preserve explicitly entered "0"
+    $salary_min = strlen(trim($_POST['salary_min'] ?? '')) ? (float)$_POST['salary_min'] : null;
+    $salary_max = strlen(trim($_POST['salary_max'] ?? '')) ? (float)$_POST['salary_max'] : null;
     $location   = trim($_POST['location'] ?? '');
     $desc       = trim($_POST['description'] ?? '');
     $req        = trim($_POST['requirements'] ?? '');
@@ -24,11 +25,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$cat_id) $errors[] = 'Category is required.';
     if (!$desc)   $errors[] = 'Job description is required.';
 
+    // Validate salary range only when both values are provided
+    if ($salary_min !== null && $salary_max !== null && $salary_min > $salary_max) {
+        $errors[] = 'Minimum salary cannot be greater than maximum salary.';
+    }
+
     if (empty($errors)) {
         $jobId = Database::insert(
             "INSERT INTO jobs (company_id, category_id, title, type, salary_min, salary_max, location, description, requirements, benefits, deadline)
              VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-            [$company['id'], $cat_id, $title, $type, $salary_min ?: null, $salary_max ?: null, $location, $desc, $req, $benefits, $deadline ?: null]
+            [$company['id'], $cat_id, $title, $type, $salary_min, $salary_max, $location, $desc, $req, $benefits, $deadline]
         );
 
         // Notify candidates? (could add here)

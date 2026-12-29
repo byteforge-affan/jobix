@@ -43,7 +43,7 @@ $appsPerJob = Database::fetchAll("
 
 include __DIR__ . '/../views/partials/head.php';
 ?>
-<div class="app-shell">
+<div class="app-shell company-dashboard">
 <?php include __DIR__ . '/../views/partials/sidebar.php'; ?>
 <div class="main-content">
 <?php include __DIR__ . '/../views/partials/navbar.php'; ?>
@@ -129,12 +129,12 @@ include __DIR__ . '/../views/partials/head.php';
                class="list-group-item list-group-item-action px-4 py-3 d-flex align-items-center gap-3">
               <img src="<?= avatarUrl(null, $app['candidate_name']) ?>" alt="" class="avatar-sm flex-shrink-0">
               <div class="flex-1 min-w-0">
-                <div class="fw-600" style="font-size:13.5px"><?= e($app['candidate_name']) ?></div>
-                <div class="text-muted" style="font-size:12px"><?= e($app['job_title']) ?></div>
+                <div class="fw-600 company-app-title"><?= e($app['candidate_name']) ?></div>
+                <div class="text-muted company-app-sub"><?= e($app['job_title']) ?></div>
               </div>
               <div class="text-end">
                 <?= badgeStatus($app['status']) ?>
-                <div class="text-muted mt-1" style="font-size:11px"><?= timeAgo($app['applied_at']) ?></div>
+                <div class="text-muted mt-1 company-app-time"><?= timeAgo($app['applied_at']) ?></div>
               </div>
             </a>
             <?php endforeach; ?>
@@ -200,7 +200,7 @@ new Chart(document.getElementById("appsChart"), {
   data: {
     labels: ' . json_encode($labels) . ',
     datasets: [{ data: ' . json_encode($counts) . ',
-      backgroundColor: ["#4f46e5","#06b6d4","#10b981","#f59e0b","#ef4444","#8b5cf6"],
+      backgroundColor: ["#13B8A6","#087F78","#10b981","#f59e0b","#ef4444","#B77C62"],
       borderWidth: 2, borderColor: "#fff"
     }]
   },

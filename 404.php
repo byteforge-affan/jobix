@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/config/config.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -21,7 +22,7 @@
   <div class="code">404</div>
   <h2>Page Not Found</h2>
   <p>The page you're looking for doesn't exist or may have been moved.</p>
-  <a href="/hirehub/" class="btn btn-primary">
+  <a href="<?= BASE_URL ?>/" class="btn btn-primary">
     <i class="bi bi-house me-2"></i>Back to Home
   </a>
 </div>

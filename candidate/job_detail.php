@@ -39,30 +39,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$alreadyApplied) {
     // Resume: use uploaded or fall back to profile resume
     $resume = $candidate['resume'];
     if (!empty($_FILES['resume']['name'])) {
-        $uploaded = uploadFile($_FILES['resume'], 'resumes', ['pdf','doc','docx'], 5242880);
+        $uploaded = uploadResume($_FILES['resume'], 5242880);
         if ($uploaded) $resume = $uploaded;
         else { setFlash('danger', 'Resume upload failed. Use PDF/DOC under 5MB.'); redirect('/candidate/job_detail.php?id=' . $jobId); }
     }
 
-    Database::query(
-        "INSERT INTO applications (job_id, candidate_id, cover_letter, resume) VALUES (?,?,?,?)",
-        [$jobId, $candidate['id'], $coverLetter, $resume]
-    );
+    // Start transaction for application submission + company notification
+    $pdo = Database::getInstance();
 
-    // Notify company user
-    $companyUser = Database::fetch("SELECT u.id FROM users u JOIN companies c ON c.user_id = u.id WHERE c.id = ?", [$job['company_id']]);
-    if ($companyUser) {
-        createNotification(
-            $companyUser['id'],
-            'new_application',
-            'New Application Received',
-            $user['name'] . ' applied for ' . $job['title'],
-            '/company/applications.php'
+    try {
+        $pdo->beginTransaction();
+
+        // 1. Insert application
+        Database::query(
+            "INSERT INTO applications (job_id, candidate_id, cover_letter, resume) VALUES (?,?,?,?)",
+            [$jobId, $candidate['id'], $coverLetter, $resume]
         );
-    }
 
-    setFlash('success', 'Application submitted! Good luck! 🎉');
-    redirect('/candidate/applications.php');
+        // 2. Notify company user (within same transaction)
+        $companyUser = Database::fetch("SELECT u.id FROM users u JOIN companies c ON c.user_id = u.id WHERE c.id = ?", [$job['company_id']]);
+        if ($companyUser) {
+            createNotification(
+                $companyUser['id'],
+                'new_application',
+                'New Application Received',
+                $user['name'] . ' applied for ' . $job['title'],
+                '/company/applications.php'
+            );
+        }
+
+        // Commit both operations atomically
+        $pdo->commit();
+
+        setFlash('success', 'Application submitted! Good luck! 🎉');
+        redirect('/candidate/applications.php');
+    } catch (Exception $e) {
+        // Roll back the transaction only if one is active — ensures application + notification
+        // are never in a partial/ inconsistent state if an error occurs after transaction start
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        setFlash('danger', 'Application failed. Please try again.');
+        redirect('/candidate/job_detail.php?id=' . $jobId);
+    }
 }
 
 // Similar jobs
@@ -95,10 +114,10 @@ include __DIR__ . '/../views/partials/head.php';
       <div class="card-body">
         <div class="d-flex gap-4 align-items-start">
           <img src="<?= logoUrl($job['logo'], $job['company_name']) ?>" alt=""
-               style="width:72px;height:72px;border-radius:16px;object-fit:cover;border:2px solid var(--gray-200);flex-shrink:0">
+               class="job-detail-logo">
           <div class="flex-1">
-            <h1 style="font-size:22px;font-weight:800;margin-bottom:6px"><?= e($job['title']) ?></h1>
-            <div class="d-flex flex-wrap gap-3 text-muted mb-3" style="font-size:13.5px">
+            <h1 class="job-detail-title"><?= e($job['title']) ?></h1>
+            <div class="d-flex flex-wrap gap-3 text-muted mb-3 job-meta-text">
               <span class="fw-600 text-dark"><?= e($job['company_name']) ?></span>
               <?php if ($job['job_loc'] ?? $job['location']): ?>
                 <span><i class="bi bi-geo-alt me-1"></i><?= e($job['location']) ?></span>
@@ -127,7 +146,7 @@ include __DIR__ . '/../views/partials/head.php';
     <!-- Description -->
     <div class="card mb-4">
       <div class="card-header"><h5 class="card-title">Job Description</h5></div>
-      <div class="card-body" style="line-height:1.8">
+      <div class="card-body job-description">
         <?= nl2br(e($job['description'])) ?>
       </div>
     </div>
@@ -135,7 +154,7 @@ include __DIR__ . '/../views/partials/head.php';
     <?php if ($job['requirements']): ?>
     <div class="card mb-4">
       <div class="card-header"><h5 class="card-title">Requirements</h5></div>
-      <div class="card-body" style="line-height:1.8">
+      <div class="card-body job-description">
         <?= nl2br(e($job['requirements'])) ?>
       </div>
     </div>
@@ -144,7 +163,7 @@ include __DIR__ . '/../views/partials/head.php';
     <?php if ($job['benefits']): ?>
     <div class="card mb-4">
       <div class="card-header"><h5 class="card-title">Benefits &amp; Perks</h5></div>
-      <div class="card-body" style="line-height:1.8">
+      <div class="card-body job-description">
         <?= nl2br(e($job['benefits'])) ?>
       </div>
     </div>
@@ -154,7 +173,7 @@ include __DIR__ . '/../views/partials/head.php';
     <?php if ($alreadyApplied): ?>
     <div class="card border-success">
       <div class="card-body d-flex align-items-center gap-3 py-4">
-        <div class="stat-icon success" style="width:52px;height:52px;border-radius:14px;font-size:22px">
+        <div class="stat-icon success stat-icon-success">
           <i class="bi bi-check-circle-fill"></i>
         </div>
         <div>
@@ -180,11 +199,11 @@ include __DIR__ . '/../views/partials/head.php';
           <div class="mb-4">
             <label class="form-label">Resume / CV</label>
             <?php if ($candidate['resume']): ?>
-            <div class="d-flex align-items-center gap-2 mb-2 p-2 rounded-3" style="background:var(--gray-50);border:1px solid var(--gray-200)">
-              <i class="bi bi-file-pdf text-danger fs-5"></i>
+            <div class="d-flex align-items-center gap-2 mb-2 p-2 rounded-3 resume-file">
+              <i class="file-icon bi bi-file-pdf text-danger fs-5"></i>
               <span class="small fw-600">Profile resume on file</span>
-              <span class="text-muted small">— or upload a new one below</span>
-            </div>
+    <span class="text-muted small">— or upload a new one below</span>
+  </div>
             <?php endif; ?>
             <div class="file-input-wrapper">
               <input type="file" name="resume" accept=".pdf,.doc,.docx" class="form-control">
@@ -215,18 +234,23 @@ include __DIR__ . '/../views/partials/head.php';
       <div class="card-body">
         <div class="d-flex align-items-center gap-3 mb-3">
           <img src="<?= logoUrl($job['logo'], $job['company_name']) ?>" alt=""
-               style="width:52px;height:52px;border-radius:12px;object-fit:cover">
+               class="company-logo-small">
           <div>
             <div class="fw-700"><?= e($job['company_name']) ?></div>
             <?php if ($job['website']): ?>
-              <a href="<?= e($job['website']) ?>" target="_blank" class="small text-primary"><?= e(str_replace(['https://','http://'],'',$job['website'])) ?></a>
+              <?php $websiteSafe = isValidUrl($job['website']); ?>
+              <?php if ($websiteSafe): ?>
+                <a href="<?= e($job['website']) ?>" target="_blank" class="small text-primary"><?= e(str_replace(['https://','http://'],'',$job['website'])) ?></a>
+              <?php else: ?>
+                <span class="d-flex align-items-center gap-2 text-muted small"><?= e(str_replace(['https://','http://'],'',$job['website'])) ?></span>
+              <?php endif; ?>
             <?php endif; ?>
           </div>
         </div>
         <?php if ($job['company_desc']): ?>
           <p class="text-muted small mb-3"><?= e(substr($job['company_desc'], 0, 200)) ?>…</p>
         <?php endif; ?>
-        <div class="row g-2" style="font-size:12.5px">
+        <div class="row g-2 company-info">
           <?php if ($job['company_loc']): ?>
           <div class="col-12 text-muted"><i class="bi bi-geo-alt me-2 text-primary"></i><?= e($job['company_loc']) ?></div>
           <?php endif; ?>
@@ -241,7 +265,7 @@ include __DIR__ . '/../views/partials/head.php';
     <div class="card mb-3">
       <div class="card-header"><h6 class="card-title mb-0">Job Overview</h6></div>
       <div class="card-body p-0">
-        <ul class="list-group list-group-flush" style="font-size:13px">
+        <ul class="list-group list-group-flush job-detail-list">
           <li class="list-group-item d-flex justify-content-between px-3 py-2">
             <span class="text-muted"><i class="bi bi-briefcase me-2"></i>Type</span>
             <span class="fw-600 text-capitalize"><?= e($job['type']) ?></span>
@@ -279,10 +303,10 @@ include __DIR__ . '/../views/partials/head.php';
         <a href="<?= BASE_URL ?>/candidate/job_detail.php?id=<?= $sj['id'] ?>"
            class="list-group-item list-group-item-action px-3 py-2 d-flex align-items-center gap-2 text-decoration-none">
           <img src="<?= logoUrl($sj['logo'], $sj['company_name']) ?>" alt=""
-               style="width:32px;height:32px;border-radius:8px;object-fit:cover;flex-shrink:0">
+               class="similar-job-item-img">
           <div class="min-w-0">
-            <div class="fw-600 text-truncate" style="font-size:13px"><?= e($sj['title']) ?></div>
-            <div class="text-muted" style="font-size:12px"><?= e($sj['company_name']) ?></div>
+            <div class="similar-job-item-title fw-600 text-truncate"><?= e($sj['title']) ?></div>
+            <div class="similar-job-item-company text-muted"><?= e($sj['company_name']) ?></div>
           </div>
         </a>
         <?php endforeach; ?>

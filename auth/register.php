@@ -4,42 +4,74 @@ require_once __DIR__ . '/../core/functions.php';
 if (isLoggedIn()) redirect('/' . $_SESSION['user_role'] . '/dashboard.php');
 
 $errors = [];
+$name = $email = '';
+$role = 'candidate';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
-    $name     = trim($_POST['name'] ?? '');
-    $email    = trim($_POST['email'] ?? '');
-    $password = trim($_POST['password'] ?? '');
-    $confirm  = trim($_POST['confirm_password'] ?? '');
-    $role     = $_POST['role'] ?? 'candidate';
+    // Non-string input (e.g. email[]) is treated as empty and reported below
+    $input = fn(string $key): string => is_string($_POST[$key] ?? null) ? $_POST[$key] : '';
+    $name     = trim($input('name'));
+    $email    = trim($input('email'));
+    $password = $input('password');          // passwords are never trimmed
+    $confirm  = $input('confirm_password');
+    $role     = $input('role');
 
-    if (!$name)   $errors[] = 'Name is required.';
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Valid email is required.';
-    if (strlen($password) < 6) $errors[] = 'Password must be at least 6 characters.';
-    if ($password !== $confirm) $errors[] = 'Passwords do not match.';
-    if (!in_array($role, ['company','candidate'])) $role = 'candidate';
-
-    if (Database::count("SELECT COUNT(*) FROM users WHERE email = ?", [$email])) {
-        $errors[] = 'This email is already registered.';
+    // Lengths match users.name (100) and users.email (150)
+    if ($name === '' || !preg_match('//u', $name)) {
+        $errors[] = 'Name is required.';
+        $name = '';
+    } elseif (!preg_match('/\A.{1,100}\z/us', $name)) {   // 100 characters, not bytes
+        $errors[] = 'Name must be 100 characters or fewer.';
     }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $errors[] = 'Valid email is required.';
+    } elseif (strlen($email) > 150) {
+        $errors[] = 'Email must be 150 characters or fewer.';
+    }
+    if (str_contains($password, "\0")) {
+        $errors[] = 'Password contains invalid characters.';
+    } elseif (strlen($password) < 6 || trim($password) === '') {
+        $errors[] = 'Password must be at least 6 characters.';
+    }
+    if ($password !== $confirm) $errors[] = 'Passwords do not match.';
+    if (!in_array($role, ['company','candidate'], true)) $role = 'candidate';
 
     if (empty($errors)) {
         $hashed = password_hash($password, PASSWORD_DEFAULT);
-        $userId = Database::insert(
-            "INSERT INTO users (name, email, password, role) VALUES (?,?,?,?)",
-            [$name, $email, $hashed, $role]
-        );
-        // Create profile row
-        if ($role === 'company') {
-            Database::query("INSERT INTO companies (user_id, company_name) VALUES (?,?)", [$userId, $name]);
-        } else {
-            Database::query("INSERT INTO candidates (user_id) VALUES (?)", [$userId]);
+        // Create the user and profile together, or neither
+        $pdo = Database::getInstance();
+        try {
+            $pdo->beginTransaction();
+            $userId = Database::insert(
+                "INSERT INTO users (name, email, password, role) VALUES (?,?,?,?)",
+                [$name, $email, $hashed, $role]
+            );
+            if ($role === 'company') {
+                Database::query("INSERT INTO companies (user_id, company_name) VALUES (?,?)", [$userId, $name]);
+            } else {
+                Database::query("INSERT INTO candidates (user_id) VALUES (?)", [$userId]);
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            // Duplicate key: handle generically to avoid email enumeration
+            if ($e instanceof PDOException && ($e->errorInfo[1] ?? null) === 1062) {
+                $errors[] = 'Unable to complete registration. Please check your details and try again.';
+            } else {
+                error_log('Registration failed: ' . get_class($e) . ' code=' . $e->getCode() . ' in ' . $e->getFile() . ':' . $e->getLine());
+                $errors[] = 'We could not create your account. Please try again.';
+            }
         }
 
-        $_SESSION['user_id']   = $userId;
-        $_SESSION['user_role'] = $role;
-        $_SESSION['user_name'] = $name;
-        setFlash('success', 'Account created! Complete your profile to get started.');
-        redirect('/' . $role . '/dashboard.php');
+        if (empty($errors)) {
+            session_regenerate_id(true);
+            $_SESSION['user_id']   = $userId;
+            $_SESSION['user_role'] = $role;
+            $_SESSION['user_name'] = $name;
+            $_SESSION['auth_marker'] = sessionMarker($hashed);
+            setFlash('success', 'Account created! Complete your profile to get started.');
+            redirect('/' . $role . '/dashboard.php');
+        }
     }
 }
 ?>
@@ -77,7 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="row g-2">
           <div class="col-6">
             <input type="radio" class="btn-check" name="role" id="roleCandidate" value="candidate"
-              <?= (($_POST['role'] ?? 'candidate') === 'candidate') ? 'checked' : '' ?>>
+              <?= ($role === 'candidate') ? 'checked' : '' ?>>
             <label class="btn btn-outline-primary w-100 py-3 d-flex flex-column align-items-center gap-1" for="roleCandidate">
               <i class="bi bi-person-circle fs-4"></i>
               <span class="fw-600">Job Seeker</span>
@@ -86,7 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           </div>
           <div class="col-6">
             <input type="radio" class="btn-check" name="role" id="roleCompany" value="company"
-              <?= (($_POST['role'] ?? '') === 'company') ? 'checked' : '' ?>>
+              <?= ($role === 'company') ? 'checked' : '' ?>>
             <label class="btn btn-outline-primary w-100 py-3 d-flex flex-column align-items-center gap-1" for="roleCompany">
               <i class="bi bi-building fs-4"></i>
               <span class="fw-600">Employer</span>
@@ -99,12 +131,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <div class="mb-3">
         <label class="form-label">Full Name</label>
         <input type="text" name="name" class="form-control" placeholder="Ahmed Khan"
-               value="<?= e($_POST['name'] ?? '') ?>" required>
+               value="<?= e($name) ?>" required>
       </div>
       <div class="mb-3">
         <label class="form-label">Email Address</label>
         <input type="email" name="email" class="form-control" placeholder="you@example.com"
-               value="<?= e($_POST['email'] ?? '') ?>" required>
+               value="<?= e($email) ?>" required>
       </div>
       <div class="row g-3 mb-4">
         <div class="col">

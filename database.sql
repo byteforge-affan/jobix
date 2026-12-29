@@ -161,25 +161,35 @@ CREATE TABLE `notifications` (
   CONSTRAINT `notif_user_fk` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- Table: login_attempts
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `login_attempts` (
+  `bucket` char(64) CHARACTER SET ascii NOT NULL,
+  `attempts` smallint(5) unsigned NOT NULL,
+  `window_start` datetime NOT NULL,
+  PRIMARY KEY (`bucket`),
+  KEY `idx_window` (`window_start`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- ========================================
 -- DUMMY DATA
 -- ========================================
 
--- Admin user (password: admin123)
+-- Admin user (login disabled until you set a password: see README, Local Account Setup)
 INSERT INTO `users` (`name`, `email`, `password`, `role`, `is_active`) VALUES
-('Super Admin', 'admin@hirehub.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin', 1);
+('Super Admin', 'admin@hirehub.com', '!disabled', 'admin', 1);
 
--- Company users (password: password)
+-- Company users (login disabled until you set a password: see README, Local Account Setup)
 INSERT INTO `users` (`name`, `email`, `password`, `role`, `is_active`) VALUES
-('TechNova Solutions', 'hr@technova.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'company', 1),
-('ByteForge Labs', 'jobs@byteforge.io', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'company', 1),
-('FutureSoft Inc', 'careers@futuresoft.co', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'company', 1);
+('TechNova Solutions', 'hr@technova.com', '!disabled', 'company', 1),
+('ByteForge Labs', 'jobs@byteforge.io', '!disabled', 'company', 1),
+('FutureSoft Inc', 'careers@futuresoft.co', '!disabled', 'company', 1);
 
--- Candidate users (password: password)
+-- Candidate users (login disabled until you set a password: see README, Local Account Setup)
 INSERT INTO `users` (`name`, `email`, `password`, `role`, `is_active`) VALUES
-('Ahmed Khan', 'ahmed@email.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'candidate', 1),
-('Sarah Ali', 'sarah@email.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'candidate', 1),
-('John Smith', 'john@email.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'candidate', 1);
+('Ahmed Khan', 'ahmed@email.com', '!disabled', 'candidate', 1),
+('Sarah Ali', 'sarah@email.com', '!disabled', 'candidate', 1),
+('John Smith', 'john@email.com', '!disabled', 'candidate', 1);
 
 -- Companies
 INSERT INTO `companies` (`user_id`, `company_name`, `industry`, `website`, `description`, `location`, `phone`, `founded_year`, `company_size`, `is_verified`) VALUES

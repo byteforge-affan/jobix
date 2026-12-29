@@ -3,4 +3,11 @@
     Order Allow,Deny
     Deny from all
 </FilesMatch>
+
+# Block all direct access to legacy resumes
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^resumes/ - [F,L]
+</IfModule>
+
 Options -Indexes

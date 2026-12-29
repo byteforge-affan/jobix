@@ -28,6 +28,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$title) $errors[] = 'Job title is required.';
     if (!$desc)  $errors[] = 'Job description is required.';
 
+    // Validate salary range only when both values are provided
+    if ($salary_min !== null && $salary_max !== null && $salary_min > $salary_max) {
+        $errors[] = 'Minimum salary cannot be greater than maximum salary.';
+    }
+
     if (empty($errors)) {
         Database::query(
             "UPDATE jobs SET category_id=?, title=?, type=?, salary_min=?, salary_max=?,

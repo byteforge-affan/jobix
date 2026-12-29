@@ -49,14 +49,13 @@ include __DIR__ . '/../views/partials/head.php';
 <!-- Search Hero -->
 <div class="search-hero mb-4">
   <h1>Find Your Next Role</h1>
-  <p class="mb-3" style="opacity:.85">Explore <?= Database::count("SELECT COUNT(*) FROM jobs WHERE is_active=1") ?> open positions from top companies</p>
+  <p class="mb-3">Explore <?= Database::count("SELECT COUNT(*) FROM jobs WHERE is_active=1") ?> open positions from top companies</p>
   <form method="GET">
     <div class="search-bar-wrapper">
       <i class="bi bi-search text-muted ms-2"></i>
       <input type="text" name="q" placeholder="Job title, company, or keyword…"
-             value="<?= e($q) ?>" style="font-size:15px">
-      <input type="text" name="location" placeholder="Location…" value="<?= e($location) ?>"
-             style="max-width:180px;border-left:1px solid var(--gray-200)">
+             value="<?= e($q) ?>">
+      <input type="text" name="location" placeholder="Location…" value="<?= e($location) ?>">
       <button type="submit" class="btn btn-primary px-4">Search</button>
     </div>
   </form>
@@ -95,7 +94,7 @@ include __DIR__ . '/../views/partials/head.php';
                    onchange="this.form.submit()">
             <label class="form-check-label" for="cat_<?= $c['id'] ?>"><?= e($c['name']) ?></label>
           </div>
-          <span class="badge bg-primary-subtle text-primary" style="font-size:10.5px"><?= $c['job_count'] ?></span>
+          <span class="badge bg-primary-subtle text-primary"><?= $c['job_count'] ?></span>
         </div>
         <?php endforeach; ?>
         <?php if ($cat): ?>
@@ -141,7 +140,7 @@ include __DIR__ . '/../views/partials/head.php';
               <div class="job-card-company mt-1"><?= e($job['company_name']) ?></div>
             </div>
             <button class="btn btn-link p-0 save-job-btn <?= $job['is_saved'] ? 'text-primary' : 'text-muted' ?>"
-                    data-job-id="<?= $job['id'] ?>" style="font-size:18px;line-height:1">
+                    data-job-id="<?= $job['id'] ?>">
               <i class="bi bi-bookmark<?= $job['is_saved'] ? '-fill' : '' ?>"></i>
             </button>
           </div>
@@ -155,7 +154,7 @@ include __DIR__ . '/../views/partials/head.php';
           <div class="job-card-footer">
             <div>
               <div class="text-muted small"><?= $job['app_count'] ?> applicants</div>
-              <div class="text-muted" style="font-size:11.5px"><?= timeAgo($job['created_at']) ?></div>
+              <div class="text-muted job-posted-time"><?= timeAgo($job['created_at']) ?></div>
             </div>
             <?php if ($job['already_applied']): ?>
               <span class="badge bg-success-subtle text-success py-2 px-3">

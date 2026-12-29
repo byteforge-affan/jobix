@@ -75,10 +75,13 @@ if ($role === 'admin') {
       <?php endif; ?>
     <?php endforeach; ?>
     <li>
-      <a href="<?= BASE_URL ?>/auth/logout.php" style="color:rgba(255,255,255,.45)" class="mt-2">
-        <span class="nav-icon"><i class="bi bi-box-arrow-left"></i></span>
-        Sign Out
-      </a>
+      <form method="POST" action="<?= BASE_URL ?>/auth/logout.php" class="mt-2" style="padding: 10px 20px;">
+        <?= csrf_field() ?>
+        <button type="submit" class="btn btn-link p-0 text-decoration-none" style="color:rgba(255,255,255,.45)">
+          <span class="nav-icon"><i class="bi bi-box-arrow-left"></i></span>
+          Sign Out
+        </button>
+      </form>
     </li>
   </ul>
 

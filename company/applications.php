@@ -24,25 +24,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             [$appId, $company['id']]
         );
         if ($app) {
-            Database::query("UPDATE applications SET status = ? WHERE id = ?", [$status, $appId]);
-
-            // Notify candidate
-            $msgMap = [
-                'reviewed'    => 'Your application for ' . $app['job_title'] . ' has been reviewed.',
-                'shortlisted' => 'You have been shortlisted for ' . $app['job_title'] . '!',
-                'rejected'    => 'Your application for ' . $app['job_title'] . ' was not selected.',
-                'hired'       => 'Congratulations! You have been hired for ' . $app['job_title'] . '!',
-            ];
-            if (isset($msgMap[$status])) {
-                createNotification(
-                    $app['candidate_user_id'],
-                    'application_status',
-                    ucfirst($status) . ': ' . $app['job_title'],
-                    $msgMap[$status],
-                    '/candidate/applications.php'
-                );
+            // Validate status transition
+            $currentStatus = $app['status'];
+            $transitionAllowed = false;
+            if ($status === $currentStatus) {
+                // Same status update is allowed
+                $transitionAllowed = true;
+            } elseif ($currentStatus === 'pending' && in_array($status, ['reviewed', 'rejected'])) {
+                $transitionAllowed = true;
+            } elseif ($currentStatus === 'reviewed' && in_array($status, ['shortlisted', 'rejected'])) {
+                $transitionAllowed = true;
+            } elseif ($currentStatus === 'shortlisted' && in_array($status, ['hired', 'rejected'])) {
+                $transitionAllowed = true;
             }
-            setFlash('success', 'Application status updated to ' . ucfirst($status) . '.');
+            if ($transitionAllowed) {
+                Database::query("UPDATE applications SET status = ? WHERE id = ?", [$status, $appId]);
+
+                // Notify candidate only when status actually changes
+                $statusChanged = ($status !== $currentStatus);
+                if ($statusChanged) {
+                    $msgMap = [
+                        'reviewed'    => 'Your application for ' . $app['job_title'] . ' has been reviewed.',
+                        'shortlisted' => 'You have been shortlisted for ' . $app['job_title'] . '!',
+                        'rejected'    => 'Your application for ' . $app['job_title'] . ' was not selected.',
+                        'hired'       => 'Congratulations! You have been hired for ' . $app['job_title'] . '!',
+                    ];
+                    if (isset($msgMap[$status])) {
+                        createNotification(
+                            $app['candidate_user_id'],
+                            'application_status',
+                            ucfirst($status) . ': ' . $app['job_title'],
+                            $msgMap[$status],
+                            '/candidate/applications.php'
+                        );
+                    }
+                }
+                setFlash('success', 'Application status updated to ' . ucfirst($status) . '.');
+            } else {
+                setFlash('danger', 'Invalid status transition from ' . ucfirst($currentStatus) . ' to ' . ucfirst($status) . '.');
+            }
         }
     }
     redirect('/company/applications.php' . (isset($_GET['job_id']) ? '?job_id=' . (int)$_GET['job_id'] : ''));
@@ -216,7 +236,7 @@ include __DIR__ . '/../views/partials/head.php';
             <?php endforeach; ?>
           </div>
           <?php if ($app['resume']): ?>
-          <a href="<?= UPLOAD_URL . e($app['resume']) ?>" target="_blank" class="btn btn-sm btn-outline-secondary">
+          <a href="<?= BASE_URL ?>/download.php?type=application&id=<?= $app['id'] ?>" target="_blank" class="btn btn-sm btn-outline-secondary">
             <i class="bi bi-download me-1"></i> Resume
           </a>
           <?php endif; ?>
