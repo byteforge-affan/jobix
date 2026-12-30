@@ -15,6 +15,18 @@ It provides separate experiences for administrators, companies, and candidates, 
 
 The project demonstrates role-based access control, authentication, CRUD operations, application tracking, notifications, dashboard analytics, and web-security mechanisms.
 
+
+## Screenshots
+
+| Homepage | Find Jobs |
+|---|---|
+| ![Jobix Homepage](screenshots/homepage.png) | ![Find Jobs](screenshots/find-jobs.png) |
+
+| Company Dashboard | Admin Dashboard |
+|---|---|
+| ![Company Dashboard](screenshots/company-dashboard.png) | ![Admin Dashboard](screenshots/admin-dashboard.png) |
+
+
 ## Role-Based Experience
 
 | Role | Core workflow |
@@ -40,6 +52,7 @@ The project demonstrates role-based access control, authentication, CRUD operati
 
 ---
 
+
 ## Project Structure
 
 ```text
@@ -51,19 +64,26 @@ jobix/
 ├── company/                Company workflows
 ├── config/                 Application and database configuration
 ├── core/                   Authentication, helpers, and shared logic
+│   └── login_throttle.php   Login rate limiting
 ├── public/
-│   ├── css/app.css         Main stylesheet
-│   ├── js/app.js           Main JavaScript
-│   └── uploads/            Public uploads, such as logos and avatars
+│   ├── css/app.css          Main stylesheet
+│   ├── js/app.js            Main JavaScript
+│   └── uploads/             Public uploads, such as logos and avatars
 ├── views/partials/          Shared layout components
-├── index.php               Public landing page
-├── 404.php                 Custom not-found page
-├── download.php            Protected resume downloads
-├── database.sql            Database schema and sample data
 ├── migrations/
 │   └── 001_login_attempts.sql   Login rate-limit table migration
-├── .htaccess               Apache configuration and security rules
-├── .gitignore              Git exclusions
+├── screenshots/
+│   ├── homepage.png
+│   ├── find-jobs.png
+│   ├── company-dashboard.png
+│   └── admin-dashboard.png
+├── index.php                Public landing page
+├── 404.php                  Custom not-found page
+├── download.php             Protected resume downloads
+├── database.sql             Database schema and sample data
+├── CHANGELOG.md             Project change history
+├── .htaccess                Apache configuration and security rules
+├── .gitignore               Git exclusions
 └── README.md
 ```
 
